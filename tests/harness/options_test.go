@@ -16,6 +16,7 @@ func TestCheckInstanceOptions(t *testing.T) {
 		{"WithClickHouse", []Option{WithClickHouse()}},
 		{"WithInfisicalEnv", []Option{WithInfisicalEnv("KEY", "value")}},
 		{"WithInfisicalFile", []Option{WithInfisicalFile("src", "/dst")}},
+		{"WithRedisPassword", []Option{WithRedisPassword("secret")}},
 	}
 	for _, tc := range cases {
 		t.Run("should refuse "+tc.name+" on a Shared profile", func(t *testing.T) {

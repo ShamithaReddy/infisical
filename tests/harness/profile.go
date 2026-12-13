@@ -38,7 +38,7 @@ func (p Profile) String() string {
 // shared container is adopted by name and takes its environment at creation, so if
 // one package declared fakenet and another did not, whichever started the instance
 // first would silently decide whether it runs in cloud mode for everyone.
-func (p Profile) modules(img infisical.Image, fnImg fakenet.Image, caFile string, infOpts []infisical.Option, extra ...infra.Module) ([]infra.Module, map[infra.ModuleKey]infra.Scope) {
+func (p Profile) modules(img infisical.Image, fnImg fakenet.Image, caFile string, infOpts []infisical.Option, redisOpts []redis.Option, extra ...infra.Module) ([]infra.Module, map[infra.ModuleKey]infra.Scope) {
 	own := infra.Shared
 	if p == Isolated {
 		own = infra.Package
@@ -46,7 +46,7 @@ func (p Profile) modules(img infisical.Image, fnImg fakenet.Image, caFile string
 
 	mods := []infra.Module{
 		postgres.Module(),
-		redis.Module(),
+		redis.Module(redisOpts...),
 		fakenet.Module(fakenet.WithImage(fnImg), fakenet.WithCAFile(caFile)),
 		infisical.Module(append([]infisical.Option{infisical.WithImage(img)}, infOpts...)...),
 	}

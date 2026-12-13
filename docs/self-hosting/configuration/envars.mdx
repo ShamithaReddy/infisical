@@ -447,6 +447,12 @@ Infisical uses Redis for caching and background tasks, as a standalone instance,
       - With authentication: `redis://:password@localhost:6379`
       - With SSL and authentication: `rediss://:password@localhost:6379`
     </ParamField>
+    <ParamField query="REDIS_USERNAME" type="string" default="none">
+      Username for Redis. If `REDIS_URL` has a username or password, Infisical uses the credentials in `REDIS_URL` and ignores this variable.
+    </ParamField>
+    <ParamField query="REDIS_PASSWORD" type="string" default="none">
+      Password for Redis. If `REDIS_URL` has a username or password, Infisical uses the credentials in `REDIS_URL` and ignores this variable.
+    </ParamField>
   </Tab>
   <Tab title="Sentinel">
     <ParamField

@@ -16,12 +16,17 @@ const (
 type module struct {
 	instance string
 	image    string
+	password string
 }
 
 type Option func(*module)
 
 func Named(name string) Option    { return func(m *module) { m.instance = name } }
 func WithImage(img string) Option { return func(m *module) { m.image = img } }
+
+// WithPassword makes Redis refuse clients that do not authenticate with this password. URL stays
+// without credentials, so the instance has to get the password some other way.
+func WithPassword(pw string) Option { return func(m *module) { m.password = pw } }
 
 func Module(opts ...Option) infra.Module {
 	m := &module{image: "redis:7-alpine"}
@@ -44,11 +49,17 @@ func (m *module) Name() infra.NameParts {
 }
 
 func (m *module) Start(ctx context.Context, d infra.Deps) (infra.Handle, error) {
-	c, err := d.Run(ctx, infra.ContainerSpec{
+	spec := infra.ContainerSpec{
 		Image: m.image,
 		Ports: []int{port},
 		Ready: infra.ForExec([]string{"redis-cli", "ping"}),
-	})
+	}
+	if m.password != "" {
+		spec.Command = []string{"redis-server", "--requirepass", m.password}
+		spec.Ready = infra.ForExec([]string{"redis-cli", "--no-auth-warning", "-a", m.password, "ping"})
+	}
+
+	c, err := d.Run(ctx, spec)
 	if err != nil {
 		return nil, err
 	}

@@ -25,6 +25,7 @@ import (
 	"github.com/Infisical/infisical/tests/infra"
 	"github.com/Infisical/infisical/tests/infra/clickhouse"
 	"github.com/Infisical/infisical/tests/infra/fakenet"
+	"github.com/Infisical/infisical/tests/infra/redis"
 	"github.com/Infisical/infisical/tests/internal/id"
 )
 
@@ -60,6 +61,7 @@ type config struct {
 	env        map[string]string
 	files      []infra.File
 	clickhouse bool
+	redis      []redis.Option
 }
 
 // WithInfra adds a container the harness does not know about, for a suite that needs
@@ -96,6 +98,12 @@ func WithClickHouse() Option {
 	}
 }
 
+// WithRedisPassword makes the package's Redis require a password, which the instance only has if the package also
+// passes it, for example with WithInfisicalEnv("REDIS_PASSWORD", pw). Isolated only, same reason as WithInfisicalEnv.
+func WithRedisPassword(pw string) Option {
+	return func(c *config) { c.redis = append(c.redis, redis.WithPassword(pw)) }
+}
+
 // WithDefaultPlan sets the entitlements a tenant gets unless it asks for others.
 func WithDefaultPlan(p license.Plan) Option {
 	return func(c *config) { c.plan = &p }
@@ -105,8 +113,8 @@ func WithDefaultPlan(p license.Plan) Option {
 // is adopted by name and keeps the environment it was created with, so the option would silently not apply, or apply
 // to every other shared suite.
 func checkInstanceOptions(profile Profile, cfg *config) error {
-	if (len(cfg.env) > 0 || len(cfg.files) > 0 || cfg.clickhouse) && profile != Isolated {
-		return fmt.Errorf("harness: WithInfisicalEnv, WithInfisicalFile and WithClickHouse need harness.Isolated; a shared instance keeps the environment it was created with")
+	if (len(cfg.env) > 0 || len(cfg.files) > 0 || cfg.clickhouse || len(cfg.redis) > 0) && profile != Isolated {
+		return fmt.Errorf("harness: WithInfisicalEnv, WithInfisicalFile, WithClickHouse and WithRedisPassword need harness.Isolated; a shared instance keeps the environment it was created with")
 	}
 	return nil
 }
@@ -197,7 +205,7 @@ func bringUp(ctx context.Context, profile Profile, cfg *config, pkg string) (*St
 	if err := checkInstanceOptions(profile, cfg); err != nil {
 		return nil, nil, err
 	}
-	mods, scopes := profile.modules(img, fnImg, caFile, infisicalOptions(cfg), cfg.extra...)
+	mods, scopes := profile.modules(img, fnImg, caFile, infisicalOptions(cfg), cfg.redis, cfg.extra...)
 	plan, err := infra.Resolve(mods, scopes)
 	if err != nil {
 		return nil, nil, err

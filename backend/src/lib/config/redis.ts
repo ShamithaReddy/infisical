@@ -104,6 +104,9 @@ export const buildRedisFromConfig = (cfg: TRedisConfigKeys, name = "unknown") =>
   if (cfg.REDIS_URL) {
     return attachConnectionLogging(
       new Redis(cfg.REDIS_URL, {
+        // ioredis lets credentials in the URL win over these, so they only apply to a URL that has none.
+        username: cfg.REDIS_USERNAME,
+        password: cfg.REDIS_PASSWORD,
         maxRetriesPerRequest: null,
         reconnectOnError(err) {
           // Reconnect when hitting a read-only replica during failover
